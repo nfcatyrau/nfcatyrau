@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NFC Генератор</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+  body { max-width: 520px; margin: 20px auto; padding: 20px; background: #f0f2f5; }
+  h1 { font-size: 22px; text-align: center; }
+  label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 14px; }
+  input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; }
+  button { width: 100%; padding: 14px; margin-top: 16px; background: #000; color: #fff;
+           border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
+  button:hover { background: #333; }
+  .green { background: #25D366; }
+  .green:hover { background: #1da851; }
+  #result { margin-top: 20px; padding: 15px; background: #fff; border-radius: 8px; display: none; }
+  #link { word-break: break-all; font-size: 12px; background: #f5f5f5;
+          padding: 10px; border-radius: 6px; margin-top: 6px; font-family: monospace; }
+  #qr { text-align: center; margin-top: 15px; }
+  .hint { font-size: 12px; color: #666; margin-top: 4px; }
+  .preview { padding: 20px; border-radius: 12px; margin-top: 10px; text-align: center; color: #fff; }
+</style>
+</head>
+<body>
+
+<h1>🔗 NFC Генератор для компаний</h1>
+<p class="hint">Каждая компания = отдельная ссылка = отдельная NFC-метка</p>
+
+<label>Название компании</label>
+<input id="name" placeholder="Street Shop Атырау">
+
+<label>🎨 Цвет темы</label>
+<select id="theme">
+  <option value="purple">Фиолетовый (по умолчанию)</option>
+  <option value="blue">Синий</option>
+  <option value="green">Зелёный</option>
+  <option value="red">Красный</option>
+  <option value="orange">Оранжевый</option>
+  <option value="black">Чёрный</option>
+  <option value="pink">Розовый</option>
+  <option value="teal">Бирюзовый</option>
+</select>
+
+<label>😀 Эмодзи (аватар)</label>
+<input id="emoji" placeholder="🛍️" maxlength="4">
+
+<label>Instagram (ник)</label>
+<input id="instagram" placeholder="stt_atyrau">
+
+<label>TikTok (ник)</label>
+<input id="tiktok" placeholder="username">
+
+<label>Telegram (ник)</label>
+<input id="telegram" placeholder="username">
+
+<label>YouTube (полная ссылка)</label>
+<input id="youtube" placeholder="https://youtube.com/@канал">
+
+<label>WhatsApp (номер)</label>
+<input id="whatsapp" placeholder="+77076857777">
+
+<label>2ГИС (ссылка на карточку)</label>
+<input id="gis2" placeholder="https://2gis.kz/atyrau/firm/...">
+
+<label>Сайт / Другое</label>
+<input id="website" placeholder="https://...">
+
+<button onclick="generate()">⚡ Сгенерировать ссылку</button>
+
+<div id="result">
+  <b>Ваша ссылка (запишите на NFC-метку):</b>
+  <div id="link"></div>
+  <button class="green" onclick="copyLink()">📋 Скопировать ссылку</button>
+  <div id="qr"></div>
+  <p class="hint">NFC Tools → Записать → Добавить запись → URL → вставить → Записать</p>
+</div>
+
+<script>
+// ============================================================
+// ⚠️ ВАША ССЫЛКА NETLIFY (та, что открывается на телефоне)
+// ============================================================
+const NETLIFY_URL = "https://super-khapse-c7b91a.netlify.app/";
+// ============================================================
+
+function clean(val, prefix) {
+  val = (val || "").trim();
+  if (!val) return "";
+  if (val.startsWith("http")) return val;
+  if (val.startsWith("@")) val = val.slice(1);
+  return prefix + val;
+}
+
+function encodeData(data) {
+  const json = JSON.stringify(data);
+  return btoa(unescape(encodeURIComponent(json)))
+         .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function generate() {
+  const data = {};
+
+  const name = document.getElementById("name").value.trim();
+  if (name) data.n = name;
+
+  const theme = document.getElementById("theme").value;
+  if (theme) data.t = theme;
+
+  const emoji = document.getElementById("emoji").value.trim();
+  if (emoji) data.e = emoji;
+
+  const ig = clean(document.getElementById("instagram").value, "https://instagram.com/");
+  if (ig) data.ig = ig;
+
+  const tt = clean(document.getElementById("tiktok").value, "https://tiktok.com/@");
+  if (tt) data.tt = tt;
+
+  const tg = clean(document.getElementById("telegram").value, "https://t.me/");
+  if (tg) data.tg = tg;
+
+  const yt = document.getElementById("youtube").value.trim();
+  if (yt) data.yt = yt;
+
+  const waRaw = document.getElementById("whatsapp").value.trim().replace(/\D/g, "");
+  if (waRaw) data.wa = "https://wa.me/" + waRaw;
+
+  const gis2 = document.getElementById("gis2").value.trim();
+  if (gis2) data.gis2 = gis2;
+
+  const w = document.getElementById("website").value.trim();
+  if (w) data.w = w;
+
+  if (Object.keys(data).length === 0) {
+    alert("Заполните хотя бы одно поле!");
+    return;
+  }
+
+  const link = NETLIFY_URL + "#" + encodeData(data);
+
+  document.getElementById("result").style.display = "block";
+  document.getElementById("link").textContent = link;
+
+  document.getElementById("qr").innerHTML =
+    `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(link)}" alt="QR">`;
+}
+
+function copyLink() {
+  const text = document.getElementById("link").textContent;
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+  alert("✅ Скопировано!\n\nВставьте в NFC Tools → URL");
+}
+</script>
+
+</body>
+</html>
